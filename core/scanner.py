@@ -22,7 +22,7 @@ USER_AGENTS = [
 DEFAULT_HEADERS = {
     "Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,image/webp,*/*;q=0.8",
     "Accept-Language": "en-US,en;q=0.9",
-    "Accept-Encoding": "gzip, deflate, br",
+    "Accept-Encoding": "gzip, deflate",
     "DNT": "1",
     "Connection": "keep-alive",
     "Upgrade-Insecure-Requests": "1",
@@ -95,14 +95,19 @@ class AsyncScanner:
                         allow_redirects=allow_redirects,
                         proxy=self.proxy,
                     ) as resp:
-                        body = await resp.text(errors="replace")
+                        try:
+                            body = await resp.text(errors="replace")
+                        except Exception:
+                            body = ""
                         return resp.status, str(resp.url), body
             except asyncio.TimeoutError:
                 if attempt == self.retries:
                     return 0, url, "TIMEOUT"
-            except aiohttp.ClientError as e:
+            except (aiohttp.ClientError, aiohttp.ClientResponseError) as e:
                 if attempt == self.retries:
                     return 0, url, f"ERROR:{e}"
+            except Exception as e:
+                return 0, url, f"ERROR:{e}"
             await asyncio.sleep(0.5 * (attempt + 1))
 
         return 0, url, "FAILED"
