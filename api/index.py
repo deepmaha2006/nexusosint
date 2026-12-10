@@ -182,7 +182,6 @@ async def scan_email_endpoint(request: Request):
     try:
         body = await request.json()
         email = body.get("email", "").strip()
-        hibp_key = body.get("hibp_key") or None
 
         if not email:
             return JSONResponse({"error": "Email required"}, status_code=400)
@@ -192,7 +191,7 @@ async def scan_email_endpoint(request: Request):
 
         scanner = AsyncScanner(max_concurrent=20, timeout=10)
         async with scanner:
-            result = await scan_email(email, scanner, hibp_api_key=hibp_key)
+            result = await scan_email(email, scanner)
 
         return JSONResponse({"result": dataclasses.asdict(result)})
     except Exception as e:

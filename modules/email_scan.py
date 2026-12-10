@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import asyncio
 import hashlib
 import re
 from typing import Optional
@@ -63,36 +64,32 @@ async def check_gravatar(email: str, scanner: AsyncScanner) -> Optional[str]:
     return None
 
 
-async def check_hibp(email: str, api_key: Optional[str] = None) -> list[EmailBreachEntry]:
-    """Check Have I Been Pwned. Requires API key for v3 API."""
+async def check_breaches_free(email: str, scanner: AsyncScanner) -> list[EmailBreachEntry]:
+    """Check data breaches via XposedOrNot — 100% free, no API key required.
+    Returns breach names the email was exposed in."""
     breaches: list[EmailBreachEntry] = []
-    if not api_key:
-        return breaches
-
-    url = f"https://haveibeenpwned.com/api/v3/breachedaccount/{email}?truncateResponse=false"
-    headers = {
-        "hibp-api-key": api_key,
-        "User-Agent": "NexusOSINT/1.0",
-    }
-
-    async with aiohttp.ClientSession() as session:
-        try:
-            async with session.get(url, headers=headers, timeout=aiohttp.ClientTimeout(total=10)) as resp:
-                if resp.status == 200:
-                    data = await resp.json()
-                    for breach in data:
-                        breaches.append(
-                            EmailBreachEntry(
-                                name=breach.get("Name", ""),
-                                domain=breach.get("Domain", ""),
-                                breach_date=breach.get("BreachDate", ""),
-                                description=breach.get("Description", ""),
-                                data_classes=breach.get("DataClasses", []),
-                            )
-                        )
-        except Exception:
-            pass
-
+    url = f"https://api.xposedornot.com/v1/check-email/{email}"
+    try:
+        import json as _json
+        code, _, body = await scanner.get(url, extra_headers={"Accept": "application/json"})
+        if code != 200:
+            return breaches
+        data = _json.loads(body)
+        if data.get("status") != "success":
+            return breaches
+        # Response: {"breaches": [["BreachName1", "BreachName2"]], ...}
+        for group in data.get("breaches", []):
+            for name in (group if isinstance(group, list) else [group]):
+                if name:
+                    breaches.append(EmailBreachEntry(
+                        name=name,
+                        domain="",
+                        breach_date="",
+                        description="",
+                        data_classes=[],
+                    ))
+    except Exception:
+        pass
     return breaches
 
 
@@ -154,7 +151,6 @@ async def hunt_email_username(email: str) -> list[str]:
 async def scan_email(
     email: str,
     scanner: AsyncScanner,
-    hibp_api_key: Optional[str] = None,
 ) -> EmailResult:
     if not validate_email_format(email):
         return EmailResult(email=email, valid=False)
@@ -169,14 +165,14 @@ async def scan_email(
         associated_usernames=await hunt_email_username(email),
     )
 
-    gravatar = await check_gravatar(email, scanner)
-    if gravatar:
-        result.gravatar_url = gravatar
-
-    if hibp_api_key:
-        result.breaches = await check_hibp(email, hibp_api_key)
-
-    result.social_profiles = await check_email_on_platforms(email, scanner)
+    gravatar, breaches, social = await asyncio.gather(
+        check_gravatar(email, scanner),
+        check_breaches_free(email, scanner),
+        check_email_on_platforms(email, scanner),
+    )
+    result.gravatar_url = gravatar
+    result.breaches = breaches
+    result.social_profiles = social
 
     common_providers = {
         "gmail.com": "Google",

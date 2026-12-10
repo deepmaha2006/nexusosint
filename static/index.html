@@ -264,10 +264,6 @@ header{position:sticky;top:0;z-index:100;background:rgba(7,9,15,.85);backdrop-fi
             <label class="form-label">Email Address</label>
             <input class="form-input" id="inp-email" placeholder="john@example.com" autocomplete="off" type="email">
           </div>
-          <div class="form-group">
-            <label class="form-label">HaveIBeenPwned API Key <span style="color:var(--dim)">(optional)</span></label>
-            <input class="form-input" id="inp-hibp" placeholder="Get free key at haveibeenpwned.com" type="password">
-          </div>
           <div class="toggle-row">
             <span class="toggle-label">Also hunt derived usernames</span>
             <label class="toggle"><input type="checkbox" id="inp-also-username" checked><span class="toggle-slider"></span></label>
@@ -459,7 +455,7 @@ function getParams(type) {
   if (type === 'email') {
     const e = document.getElementById('inp-email').value.trim();
     if (!e) { toast('Enter an email address'); return null; }
-    return { target: e, email: e, hibp_key: document.getElementById('inp-hibp').value.trim() || null };
+    return { target: e, email: e };
   }
   if (type === 'phone') {
     const n = document.getElementById('inp-phone').value.trim();
@@ -626,9 +622,9 @@ function renderEmailResult(r, el) {
       <div style="padding:0 20px 12px">${r.associated_usernames.map(u=>`<span class="username-chip">${u}</span>`).join('')}</div>
     ` : ''}
     ${r.breaches?.length ? `
-      <div class="section-head">⚠ Data Breaches (${r.breaches.length})</div>
-      ${r.breaches.map(b=>`<div class="breach-item"><div class="breach-name">${b.name}</div><div class="breach-meta">${b.domain} · ${b.breach_date}</div><div class="breach-data">${b.data_classes?.slice(0,5).join(', ')}</div></div>`).join('')}
-    ` : '<div class="notice">⚠ HIBP breach check requires an API key — get one free at haveibeenpwned.com</div>'}
+      <div class="section-head">⚠ Data Breaches Found (${r.breaches.length})</div>
+      <div style="padding:0 20px 12px;display:flex;flex-wrap:wrap;gap:6px">${r.breaches.map(b=>`<span class="username-chip" style="background:rgba(255,100,100,0.1);border-color:rgba(255,100,100,0.3);color:#ff9999">${b.name}</span>`).join('')}</div>
+    ` : '<div class="notice" style="color:var(--green)">✓ No known data breaches found (via XposedOrNot)</div>'}
   `;
 }
 
