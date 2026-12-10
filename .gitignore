@@ -1,0 +1,59 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+*.egg
+*.egg-info/
+dist/
+build/
+.eggs/
+*.whl
+.Python
+
+# Venv
+.venv/
+venv/
+env/
+ENV/
+
+# Reports / output
+*.html
+!static/index.html
+!templates/
+output/*.json
+output/*.csv
+reports/
+
+# Environment
+.env
+.env.*
+*.env
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+*.sublime-*
+.DS_Store
+Thumbs.db
+
+# Logs
+*.log
+logs/
+
+# Test artifacts
+.pytest_cache/
+.coverage
+htmlcov/
+coverage.xml
+*.xml
+
+# Vercel
+.vercel/
+
+# Temp / cache
+tmp/
+temp/
+.cache/

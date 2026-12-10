@@ -1,0 +1,66 @@
+[build-system]
+requires = ["setuptools>=68.0", "wheel"]
+build-backend = "setuptools.backends.legacy:build"
+
+[project]
+name = "nexusosint"
+version = "1.0.0"
+description = "Open-Source Intelligence Platform — find anyone, anywhere on the internet"
+readme = "README.md"
+license = { text = "MIT" }
+requires-python = ">=3.10"
+keywords = ["osint", "recon", "investigation", "username", "email", "phone", "domain"]
+classifiers = [
+    "Development Status :: 4 - Beta",
+    "Environment :: Console",
+    "Intended Audience :: Information Technology",
+    "License :: OSI Approved :: MIT License",
+    "Operating System :: OS Independent",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.10",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Topic :: Security",
+    "Topic :: Internet",
+]
+dependencies = [
+    "aiohttp>=3.9.0",
+    "aiofiles>=23.2.1",
+    "rich>=13.7.0",
+    "typer>=0.12.0",
+    "phonenumbers>=8.13.0",
+    "python-whois>=0.9.5",
+    "dnspython>=2.6.0",
+    "pydantic>=2.5.0",
+    "httpx>=0.27.0",
+    "beautifulsoup4>=4.12.0",
+    "lxml>=5.0.0",
+    "colorama>=0.4.6",
+    "Jinja2>=3.1.3",
+    "requests>=2.31.0",
+]
+
+[project.optional-dependencies]
+full = [
+    "fake-useragent>=1.4.0",
+    "shodan>=1.31.0",
+    "stem>=1.8.2",
+    "socid-extractor>=0.0.26",
+    "exifread>=3.0.0",
+    "Pillow>=10.0.0",
+    "geopy>=2.4.0",
+]
+
+[project.scripts]
+nexus = "nexus:app"
+
+[project.urls]
+Homepage = "https://github.com/nexusosint/nexusosint"
+"Bug Tracker" = "https://github.com/nexusosint/nexusosint/issues"
+
+[tool.setuptools.packages.find]
+where = ["."]
+include = ["core*", "modules*", "output*", "utils*"]
+
+[tool.setuptools.package-data]
+"*" = ["data/*.json"]

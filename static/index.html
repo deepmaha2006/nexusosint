@@ -1,0 +1,872 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>NexusOSINT — Open Source Intelligence Platform</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600&family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#07090f;--bg2:#0d1117;--bg3:#161b22;--bg4:#21262d;--border:#30363d;--text:#e2e8f0;--dim:#8b949e;--cyan:#22d3ee;--purple:#a78bfa;--green:#10b981;--red:#f87171;--yellow:#fbbf24;--orange:#fb923c;--grad:linear-gradient(135deg,#6366f1,#8b5cf6,#22d3ee);--grad2:linear-gradient(135deg,#10b981,#22d3ee);--shadow:0 0 40px rgba(99,102,241,.15);}
+*{box-sizing:border-box;margin:0;padding:0;}
+html{scroll-behavior:smooth;}
+body{background:var(--bg);color:var(--text);font-family:'Inter',sans-serif;min-height:100vh;overflow-x:hidden;}
+::-webkit-scrollbar{width:6px;}::-webkit-scrollbar-track{background:var(--bg2);}::-webkit-scrollbar-thumb{background:var(--border);border-radius:3px;}
+
+/* LOADER */
+#loader{position:fixed;inset:0;background:var(--bg);z-index:9999;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;transition:opacity .6s;}
+#loader.hidden{opacity:0;pointer-events:none;}
+.loader-logo{font-family:'JetBrains Mono',monospace;font-size:clamp(20px,4vw,36px);font-weight:600;background:var(--grad);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;letter-spacing:.15em;}
+.loader-bar{width:200px;height:2px;background:var(--border);border-radius:2px;overflow:hidden;}
+.loader-fill{height:100%;background:var(--grad);border-radius:2px;animation:load 1.4s ease forwards;}
+@keyframes load{from{width:0}to{width:100%}}
+.loader-text{font-size:12px;color:var(--dim);letter-spacing:.1em;animation:blink 1s infinite;}
+@keyframes blink{50%{opacity:.3}}
+
+/* GRID BG */
+body::before{content:'';position:fixed;inset:0;background-image:linear-gradient(rgba(99,102,241,.03) 1px,transparent 1px),linear-gradient(90deg,rgba(99,102,241,.03) 1px,transparent 1px);background-size:40px 40px;pointer-events:none;z-index:0;}
+
+/* HEADER */
+header{position:sticky;top:0;z-index:100;background:rgba(7,9,15,.85);backdrop-filter:blur(20px);border-bottom:1px solid var(--border);padding:0 24px;}
+.header-inner{max-width:1400px;margin:0 auto;display:flex;align-items:center;justify-content:space-between;height:60px;}
+.logo{display:flex;align-items:center;gap:10px;text-decoration:none;}
+.logo-text{font-family:'JetBrains Mono',monospace;font-size:18px;font-weight:600;background:var(--grad);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;letter-spacing:.08em;}
+.logo-badge{background:linear-gradient(135deg,rgba(99,102,241,.2),rgba(139,92,246,.2));border:1px solid rgba(139,92,246,.3);color:var(--purple);font-size:10px;padding:2px 7px;border-radius:10px;font-weight:600;letter-spacing:.05em;}
+.header-links{display:flex;align-items:center;gap:8px;}
+.header-links a{color:var(--dim);text-decoration:none;font-size:13px;padding:6px 12px;border-radius:6px;border:1px solid var(--border);transition:.2s;}
+.header-links a:hover{color:var(--text);border-color:var(--purple);}
+.header-links .btn-primary{background:linear-gradient(135deg,rgba(99,102,241,.3),rgba(139,92,246,.3));border-color:rgba(139,92,246,.4);color:var(--purple);}
+
+/* HERO */
+.hero{text-align:center;padding:60px 24px 40px;position:relative;z-index:1;}
+.hero-title{font-family:'JetBrains Mono',monospace;font-size:clamp(28px,6vw,56px);font-weight:600;background:var(--grad);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;letter-spacing:.05em;margin-bottom:16px;line-height:1.1;}
+.hero-sub{color:var(--dim);font-size:clamp(14px,2vw,17px);max-width:580px;margin:0 auto 32px;line-height:1.6;}
+.hero-stats{display:flex;gap:24px;justify-content:center;flex-wrap:wrap;}
+.hero-stat{background:var(--bg3);border:1px solid var(--border);border-radius:8px;padding:12px 20px;text-align:center;}
+.hero-stat .num{font-family:'JetBrains Mono',monospace;font-size:20px;font-weight:600;color:var(--cyan);}
+.hero-stat .lbl{font-size:11px;color:var(--dim);margin-top:2px;letter-spacing:.05em;}
+
+/* MAIN LAYOUT */
+.app{max-width:1400px;margin:0 auto;padding:0 24px 60px;position:relative;z-index:1;}
+.scanner{display:grid;grid-template-columns:380px 1fr;gap:24px;align-items:start;}
+@media(max-width:900px){.scanner{grid-template-columns:1fr;}}
+
+/* TABS */
+.tabs{display:flex;gap:4px;margin-bottom:16px;background:var(--bg3);padding:4px;border-radius:10px;border:1px solid var(--border);}
+.tab{flex:1;padding:9px 4px;text-align:center;border-radius:7px;cursor:pointer;font-size:12px;font-weight:500;color:var(--dim);transition:.2s;user-select:none;display:flex;flex-direction:column;align-items:center;gap:3px;}
+.tab:hover{color:var(--text);background:rgba(255,255,255,.05);}
+.tab.active{background:linear-gradient(135deg,rgba(99,102,241,.25),rgba(139,92,246,.2));color:var(--text);border:1px solid rgba(139,92,246,.3);}
+.tab-icon{font-size:16px;}
+.tab-label{font-size:10px;letter-spacing:.03em;}
+
+/* INPUT PANEL */
+.input-panel{background:var(--bg3);border:1px solid var(--border);border-radius:12px;padding:20px;position:sticky;top:76px;}
+.panel-title{font-size:13px;font-weight:600;color:var(--dim);letter-spacing:.06em;text-transform:uppercase;margin-bottom:16px;}
+.form-group{margin-bottom:14px;}
+.form-label{display:block;font-size:12px;color:var(--dim);margin-bottom:6px;font-weight:500;}
+.form-input{width:100%;background:var(--bg4);border:1px solid var(--border);color:var(--text);padding:10px 14px;border-radius:8px;font-size:14px;font-family:'JetBrains Mono',monospace;transition:.2s;outline:none;}
+.form-input:focus{border-color:var(--purple);box-shadow:0 0 0 3px rgba(139,92,246,.1);}
+.form-input::placeholder{color:var(--dim);font-family:'Inter',sans-serif;}
+.form-row{display:grid;grid-template-columns:1fr 1fr;gap:10px;}
+.toggle-row{display:flex;align-items:center;justify-content:space-between;padding:8px 0;border-top:1px solid var(--border);margin-top:4px;}
+.toggle-label{font-size:12px;color:var(--dim);}
+.toggle{position:relative;width:36px;height:20px;cursor:pointer;}
+.toggle input{opacity:0;width:0;height:0;}
+.toggle-slider{position:absolute;inset:0;background:var(--bg4);border:1px solid var(--border);border-radius:10px;transition:.2s;}
+.toggle-slider::before{content:'';position:absolute;width:14px;height:14px;background:var(--dim);border-radius:50%;top:2px;left:2px;transition:.2s;}
+.toggle input:checked+.toggle-slider{background:rgba(99,102,241,.2);border-color:var(--purple);}
+.toggle input:checked+.toggle-slider::before{transform:translateX(16px);background:var(--purple);}
+.btn-scan{width:100%;padding:12px;background:var(--grad);border:none;border-radius:8px;color:#fff;font-size:14px;font-weight:600;cursor:pointer;transition:.2s;letter-spacing:.03em;margin-top:6px;position:relative;overflow:hidden;}
+.btn-scan::before{content:'';position:absolute;inset:0;background:rgba(255,255,255,.1);opacity:0;transition:.2s;}
+.btn-scan:hover::before{opacity:1;}
+.btn-scan:disabled{opacity:.5;cursor:not-allowed;}
+.btn-scan:active{transform:scale(.99);}
+.form-tab{display:none;}.form-tab.active{display:block;}
+
+/* RESULTS PANEL */
+.results-panel{background:var(--bg3);border:1px solid var(--border);border-radius:12px;overflow:hidden;min-height:500px;}
+.results-header{padding:16px 20px;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;}
+.stats-bar{display:flex;gap:16px;flex-wrap:wrap;}
+.stat-pill{display:flex;align-items:center;gap:6px;background:var(--bg4);border:1px solid var(--border);border-radius:20px;padding:5px 12px;font-size:12px;}
+.stat-pill .dot{width:7px;height:7px;border-radius:50%;}
+.stat-pill.found .dot{background:var(--green);}
+.stat-pill.notfound .dot{background:var(--red);}
+.stat-pill.time .dot{background:var(--cyan);}
+.stat-pill.total .dot{background:var(--purple);}
+.stat-num{font-family:'JetBrains Mono',monospace;font-weight:600;font-size:13px;}
+.export-btns{display:flex;gap:6px;}
+.btn-export{padding:5px 12px;border-radius:6px;border:1px solid var(--border);background:var(--bg4);color:var(--dim);font-size:11px;cursor:pointer;transition:.2s;}
+.btn-export:hover{color:var(--text);border-color:var(--purple);}
+.progress-bar-wrap{height:3px;background:var(--bg4);}
+.progress-bar-fill{height:100%;background:var(--grad);width:0%;transition:width .3s ease;border-radius:0 2px 2px 0;}
+.results-search{padding:12px 20px;border-bottom:1px solid var(--border);display:flex;gap:8px;align-items:center;}
+.results-search-input{flex:1;background:var(--bg4);border:1px solid var(--border);color:var(--text);padding:7px 12px;border-radius:6px;font-size:13px;outline:none;transition:.2s;}
+.results-search-input:focus{border-color:var(--purple);}
+.results-search-input::placeholder{color:var(--dim);}
+.cat-filter{display:flex;gap:4px;overflow-x:auto;padding-bottom:2px;}
+.cat-btn{padding:4px 10px;border-radius:12px;border:1px solid var(--border);background:transparent;color:var(--dim);font-size:11px;cursor:pointer;white-space:nowrap;transition:.2s;}
+.cat-btn:hover,.cat-btn.active{background:rgba(139,92,246,.15);border-color:var(--purple);color:var(--text);}
+.results-body{padding:0;}
+
+/* RESULTS TABLE */
+.results-table{width:100%;border-collapse:collapse;}
+.results-table th{background:var(--bg4);padding:9px 16px;text-align:left;font-size:11px;color:var(--dim);font-weight:600;letter-spacing:.06em;text-transform:uppercase;border-bottom:1px solid var(--border);position:sticky;top:0;}
+.results-table td{padding:9px 16px;border-bottom:1px solid rgba(48,54,61,.5);font-size:13px;vertical-align:middle;}
+.results-table tr:hover td{background:rgba(255,255,255,.025);}
+.results-table tr.row-new td{animation:rowIn .35s ease;}
+@keyframes rowIn{from{opacity:0;transform:translateX(-6px)}to{opacity:1;transform:none}}
+.site-name{font-weight:600;color:var(--text);}
+.site-url{color:var(--cyan);text-decoration:none;font-family:'JetBrains Mono',monospace;font-size:11px;max-width:260px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;display:block;}
+.site-url:hover{text-decoration:underline;}
+.cat-tag{background:rgba(99,102,241,.1);border:1px solid rgba(99,102,241,.2);color:var(--purple);font-size:10px;padding:2px 7px;border-radius:8px;}
+.time-tag{font-family:'JetBrains Mono',monospace;font-size:11px;color:var(--dim);}
+.status-found{color:var(--green);}
+.status-notfound{color:var(--red);}
+.status-unknown{color:var(--yellow);}
+.status-error{color:var(--dim);}
+.check-icon{margin-right:4px;}
+
+/* EMPTY / IDLE STATES */
+.state-idle{padding:60px 20px;text-align:center;color:var(--dim);}
+.state-idle .idle-icon{font-size:48px;margin-bottom:16px;opacity:.4;}
+.state-idle p{font-size:14px;line-height:1.6;}
+.state-scanning{padding:40px 20px;text-align:center;}
+.scanner-anim{display:inline-block;width:48px;height:48px;border:2px solid var(--border);border-top-color:var(--purple);border-radius:50%;animation:spin 1s linear infinite;margin-bottom:16px;}
+@keyframes spin{to{transform:rotate(360deg)}}
+.scanner-txt{font-family:'JetBrains Mono',monospace;font-size:13px;color:var(--cyan);margin-bottom:6px;}
+.scanner-sub{font-size:12px;color:var(--dim);}
+
+/* TERMINAL FEED */
+.terminal{background:var(--bg);border:1px solid var(--border);border-radius:8px;margin:12px 20px;padding:12px;font-family:'JetBrains Mono',monospace;font-size:11.5px;max-height:160px;overflow-y:auto;line-height:1.7;}
+.terminal:empty{display:none;}
+.t-found{color:var(--green);}
+.t-notfound{color:rgba(248,113,113,.4);}
+.t-info{color:var(--cyan);}
+.t-dim{color:var(--dim);}
+
+/* EMAIL / PHONE / DOMAIN RESULTS */
+.info-card{background:var(--bg4);border:1px solid var(--border);border-radius:8px;overflow:hidden;margin:16px 20px;}
+.info-card-row{display:flex;justify-content:space-between;align-items:center;padding:10px 14px;border-bottom:1px solid rgba(48,54,61,.5);font-size:13px;}
+.info-card-row:last-child{border:none;}
+.info-card-row .key{color:var(--dim);font-size:12px;}
+.info-card-row .val{font-weight:500;text-align:right;max-width:65%;word-break:break-all;}
+.val.ok{color:var(--green);}
+.val.warn{color:var(--yellow);}
+.val.bad{color:var(--red);}
+.section-head{padding:12px 20px 6px;font-size:11px;font-weight:600;color:var(--dim);letter-spacing:.06em;text-transform:uppercase;}
+.dns-table{width:100%;border-collapse:collapse;margin:0 20px 16px;width:calc(100% - 40px);}
+.dns-table td{padding:6px 10px;font-size:12px;font-family:'JetBrains Mono',monospace;border-bottom:1px solid rgba(48,54,61,.4);}
+.dns-table td:first-child{color:var(--cyan);font-weight:600;width:60px;}
+.breach-item{margin:8px 20px;padding:10px 14px;background:rgba(248,113,113,.05);border:1px solid rgba(248,113,113,.2);border-radius:8px;}
+.breach-name{font-weight:600;color:var(--red);font-size:13px;margin-bottom:4px;}
+.breach-meta{font-size:11px;color:var(--dim);}
+.breach-data{font-size:11px;color:var(--yellow);margin-top:3px;}
+.username-chip{display:inline-block;background:rgba(34,211,238,.1);border:1px solid rgba(34,211,238,.2);color:var(--cyan);font-family:'JetBrains Mono',monospace;font-size:12px;padding:3px 10px;border-radius:12px;margin:3px;}
+.mention-item{padding:8px 14px;border-bottom:1px solid rgba(48,54,61,.4);font-size:12px;}
+.mention-url{color:var(--cyan);text-decoration:none;font-family:'JetBrains Mono',monospace;font-size:11px;}
+.mention-txt{color:var(--dim);margin-top:2px;font-size:11px;}
+.email-pattern{display:block;font-family:'JetBrains Mono',monospace;font-size:12px;color:var(--text);padding:3px 0;}
+
+/* MOBILE */
+@media(max-width:600px){
+  .hero{padding:40px 16px 24px;}
+  .app{padding:0 12px 40px;}
+  .header-links .btn-primary{display:none;}
+  .results-table th:nth-child(4),.results-table td:nth-child(4){display:none;}
+}
+
+/* TOAST */
+.toast{position:fixed;bottom:24px;right:24px;background:var(--bg3);border:1px solid var(--border);color:var(--text);padding:10px 16px;border-radius:8px;font-size:13px;z-index:999;animation:toastIn .3s ease;box-shadow:0 8px 32px rgba(0,0,0,.4);}
+@keyframes toastIn{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+
+/* NOTICE */
+.notice{margin:0 20px 16px;padding:10px 14px;background:rgba(251,191,36,.05);border:1px solid rgba(251,191,36,.2);border-radius:8px;font-size:12px;color:var(--yellow);display:flex;gap:8px;align-items:flex-start;}
+</style>
+</head>
+<body>
+
+<div id="loader">
+  <div class="loader-logo">NEXUSOSINT</div>
+  <div class="loader-bar"><div class="loader-fill"></div></div>
+  <div class="loader-text">INITIALIZING INTELLIGENCE ENGINE...</div>
+</div>
+
+<header>
+  <div class="header-inner">
+    <a href="/" class="logo">
+      <span class="logo-text">NEXUSOSINT</span>
+      <span class="logo-badge">v1.0</span>
+    </a>
+    <div class="header-links">
+      <a href="https://github.com/nexusosint/nexusosint" target="_blank">GitHub</a>
+      <a href="#install" class="btn-primary">Install CLI</a>
+    </div>
+  </div>
+</header>
+
+<section class="hero">
+  <h1 class="hero-title">OSINT at Machine Speed</h1>
+  <p class="hero-sub">Hunt usernames across 500+ platforms. Investigate emails, phones, domains, and people. Open source, free forever.</p>
+  <div class="hero-stats">
+    <div class="hero-stat"><div class="num">500+</div><div class="lbl">PLATFORMS</div></div>
+    <div class="hero-stat"><div class="num">6</div><div class="lbl">SCAN TYPES</div></div>
+    <div class="hero-stat"><div class="num">&lt;15s</div><div class="lbl">FULL SCAN</div></div>
+    <div class="hero-stat"><div class="num">100%</div><div class="lbl">FREE & OPEN SOURCE</div></div>
+  </div>
+</section>
+
+<div class="app">
+  <div class="scanner">
+
+    <!-- INPUT PANEL -->
+    <div>
+      <div class="tabs" id="tabs">
+        <div class="tab active" data-tab="username"><span class="tab-icon">👤</span><span class="tab-label">USERNAME</span></div>
+        <div class="tab" data-tab="email"><span class="tab-icon">✉️</span><span class="tab-label">EMAIL</span></div>
+        <div class="tab" data-tab="phone"><span class="tab-icon">📱</span><span class="tab-label">PHONE</span></div>
+        <div class="tab" data-tab="domain"><span class="tab-icon">🌐</span><span class="tab-label">DOMAIN</span></div>
+        <div class="tab" data-tab="person"><span class="tab-icon">🔍</span><span class="tab-label">PERSON</span></div>
+      </div>
+
+      <div class="input-panel">
+        <!-- Username -->
+        <div class="form-tab active" id="form-username">
+          <div class="panel-title">Username Hunt</div>
+          <div class="form-group">
+            <label class="form-label">Username</label>
+            <input class="form-input" id="inp-username" placeholder="johndoe" autocomplete="off" spellcheck="false">
+          </div>
+          <div class="form-group">
+            <label class="form-label">Categories (blank = all)</label>
+            <input class="form-input" id="inp-categories" placeholder="social,tech,gaming,music,video..." autocomplete="off">
+          </div>
+          <div class="form-row">
+            <div class="form-group">
+              <label class="form-label">Timeout (s)</label>
+              <input class="form-input" id="inp-timeout" type="number" value="10" min="3" max="30">
+            </div>
+            <div class="form-group">
+              <label class="form-label">Concurrent</label>
+              <input class="form-input" id="inp-concurrent" type="number" value="50" min="5" max="100">
+            </div>
+          </div>
+          <div class="toggle-row">
+            <span class="toggle-label">Include NSFW sites</span>
+            <label class="toggle"><input type="checkbox" id="inp-nsfw"><span class="toggle-slider"></span></label>
+          </div>
+          <button class="btn-scan" id="btn-username" onclick="startScan('username')">⚡ Hunt Username</button>
+        </div>
+
+        <!-- Email -->
+        <div class="form-tab" id="form-email">
+          <div class="panel-title">Email Investigation</div>
+          <div class="form-group">
+            <label class="form-label">Email Address</label>
+            <input class="form-input" id="inp-email" placeholder="john@example.com" autocomplete="off" type="email">
+          </div>
+          <div class="form-group">
+            <label class="form-label">HaveIBeenPwned API Key <span style="color:var(--dim)">(optional)</span></label>
+            <input class="form-input" id="inp-hibp" placeholder="Get free key at haveibeenpwned.com" type="password">
+          </div>
+          <div class="toggle-row">
+            <span class="toggle-label">Also hunt derived usernames</span>
+            <label class="toggle"><input type="checkbox" id="inp-also-username" checked><span class="toggle-slider"></span></label>
+          </div>
+          <button class="btn-scan" onclick="startScan('email')">⚡ Investigate Email</button>
+        </div>
+
+        <!-- Phone -->
+        <div class="form-tab" id="form-phone">
+          <div class="panel-title">Phone Lookup</div>
+          <div class="form-group">
+            <label class="form-label">Phone Number</label>
+            <input class="form-input" id="inp-phone" placeholder="+1 555 867 5309" autocomplete="off">
+          </div>
+          <div class="form-group">
+            <label class="form-label">Country Hint (ISO)</label>
+            <input class="form-input" id="inp-country" placeholder="US" value="US" maxlength="2" style="text-transform:uppercase">
+          </div>
+          <div style="background:rgba(34,211,238,.05);border:1px solid rgba(34,211,238,.15);border-radius:8px;padding:10px 12px;font-size:12px;color:var(--dim);margin-bottom:14px;">
+            💡 Provides country, carrier, line type, and WhatsApp detection
+          </div>
+          <button class="btn-scan" onclick="startScan('phone')">⚡ Lookup Phone</button>
+        </div>
+
+        <!-- Domain -->
+        <div class="form-tab" id="form-domain">
+          <div class="panel-title">Domain Investigation</div>
+          <div class="form-group">
+            <label class="form-label">Domain or IP</label>
+            <input class="form-input" id="inp-domain" placeholder="example.com or 8.8.8.8" autocomplete="off">
+          </div>
+          <div style="background:rgba(34,211,238,.05);border:1px solid rgba(34,211,238,.15);border-radius:8px;padding:10px 12px;font-size:12px;color:var(--dim);margin-bottom:14px;">
+            💡 WHOIS · DNS records · SSL certs · Tech stack · Security headers
+          </div>
+          <button class="btn-scan" onclick="startScan('domain')">⚡ Investigate Domain</button>
+        </div>
+
+        <!-- Person -->
+        <div class="form-tab" id="form-person">
+          <div class="panel-title">Person Search</div>
+          <div class="form-group">
+            <label class="form-label">Full Name</label>
+            <input class="form-input" id="inp-name" placeholder="John Doe" autocomplete="off">
+          </div>
+          <div class="form-group">
+            <label class="form-label">Location <span style="color:var(--dim)">(optional)</span></label>
+            <input class="form-input" id="inp-location" placeholder="New York, USA" autocomplete="off">
+          </div>
+          <div class="form-group">
+            <label class="form-label">Company <span style="color:var(--dim)">(for email patterns)</span></label>
+            <input class="form-input" id="inp-company" placeholder="Acme Corp" autocomplete="off">
+          </div>
+          <div class="toggle-row">
+            <span class="toggle-label">Also hunt username variations</span>
+            <label class="toggle"><input type="checkbox" id="inp-also-un"><span class="toggle-slider"></span></label>
+          </div>
+          <button class="btn-scan" onclick="startScan('person')">⚡ Search Person</button>
+        </div>
+      </div>
+
+      <!-- CLI Install -->
+      <div id="install" style="margin-top:16px;background:var(--bg3);border:1px solid var(--border);border-radius:12px;padding:16px;">
+        <div style="font-size:11px;font-weight:600;color:var(--dim);letter-spacing:.06em;text-transform:uppercase;margin-bottom:10px;">Install CLI (Full 500+ Site Scan)</div>
+        <div style="background:var(--bg);border-radius:6px;padding:10px 12px;font-family:'JetBrains Mono',monospace;font-size:12px;color:var(--cyan);margin-bottom:8px;cursor:pointer;" onclick="copyText(this,'pip install nexusosint')">
+          pip install nexusosint
+        </div>
+        <div style="background:var(--bg);border-radius:6px;padding:10px 12px;font-family:'JetBrains Mono',monospace;font-size:12px;color:var(--green);cursor:pointer;" onclick="copyText(this,'nexus username johndoe')">
+          nexus username johndoe
+        </div>
+        <div style="font-size:11px;color:var(--dim);margin-top:8px;">Click commands to copy · Web version scans top 100 sites</div>
+      </div>
+    </div>
+
+    <!-- RESULTS PANEL -->
+    <div class="results-panel" id="results-panel">
+      <div class="results-header">
+        <div class="stats-bar">
+          <div class="stat-pill found"><span class="dot"></span><span>Found: </span><span class="stat-num" id="cnt-found">0</span></div>
+          <div class="stat-pill total"><span class="dot"></span><span>Scanned: </span><span class="stat-num" id="cnt-scanned">0</span></div>
+          <div class="stat-pill time"><span class="dot"></span><span class="stat-num" id="cnt-time">0.0s</span></div>
+        </div>
+        <div class="export-btns">
+          <button class="btn-export" onclick="exportJSON()" title="Export JSON">⬇ JSON</button>
+          <button class="btn-export" onclick="exportCSV()" title="Export CSV">⬇ CSV</button>
+          <button class="btn-export" onclick="exportHTMLReport()" title="HTML Report">⬇ HTML</button>
+        </div>
+      </div>
+      <div class="progress-bar-wrap"><div class="progress-bar-fill" id="progress-bar"></div></div>
+
+      <div id="results-content">
+        <div class="state-idle">
+          <div class="idle-icon">🔍</div>
+          <p>Enter a target above and hit scan.<br><span style="color:var(--dim);font-size:13px;">Supports usernames, emails, phones, domains, and people.</span></p>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+const isLocal = location.hostname === 'localhost' || location.hostname === '127.0.0.1';
+const WS_BASE = `ws://${location.host}`;
+const API_BASE = '';
+
+let currentTab = 'username';
+let scanResults = [];
+let scanTarget = '';
+let scanType = '';
+let scanStartTime = 0;
+let scanning = false;
+let timerInterval = null;
+let totalSites = 0;
+let ws = null;
+
+// --- TABS ---
+document.querySelectorAll('.tab').forEach(t => {
+  t.addEventListener('click', () => {
+    if (scanning) return;
+    document.querySelectorAll('.tab').forEach(x => x.classList.remove('active'));
+    document.querySelectorAll('.form-tab').forEach(x => x.classList.remove('active'));
+    t.classList.add('active');
+    const tab = t.dataset.tab;
+    currentTab = tab;
+    document.getElementById(`form-${tab}`).classList.add('active');
+  });
+});
+
+// Enter key on inputs
+document.querySelectorAll('.form-input').forEach(inp => {
+  inp.addEventListener('keydown', e => {
+    if (e.key === 'Enter') startScan(currentTab);
+  });
+});
+
+// --- SCAN ---
+function startScan(type) {
+  if (scanning) { stopScan(); return; }
+
+  scanType = type;
+  scanResults = [];
+  updateStats(0, 0, 0);
+  setProgress(0);
+  clearTerminal();
+  showScanning();
+
+  const params = getParams(type);
+  if (!params) return;
+
+  scanTarget = params.target;
+  scanStartTime = Date.now();
+  scanning = true;
+  document.getElementById('btn-username').textContent = '⏹ Stop Scan';
+  document.querySelectorAll('.btn-scan').forEach(b => { b.textContent = b.textContent.includes('Stop') ? b.textContent : '⏹ Stop'; });
+
+  timerInterval = setInterval(() => {
+    if (!scanning) return;
+    document.getElementById('cnt-time').textContent = ((Date.now() - scanStartTime) / 1000).toFixed(1) + 's';
+  }, 100);
+
+  if (type === 'username') {
+    isLocal ? wsUsernameScan(params) : apiUsernameScan(params);
+  } else {
+    isLocal ? wsGenericScan(type, params) : apiGenericScan(type, params);
+  }
+}
+
+function stopScan() {
+  scanning = false;
+  if (ws) { ws.close(); ws = null; }
+  clearInterval(timerInterval);
+  resetBtns();
+  termLog(`⏹ Scan stopped`, 'dim');
+}
+
+function resetBtns() {
+  document.getElementById('btn-username').textContent = '⚡ Hunt Username';
+  document.querySelectorAll('.btn-scan').forEach(b => {
+    b.textContent = b.textContent.replace('⏹ Stop', '⚡ Scan');
+    if (!b.textContent.startsWith('⚡')) b.textContent = '⚡ ' + b.textContent.replace(/^[^\s]+\s/, '');
+  });
+}
+
+function getParams(type) {
+  if (type === 'username') {
+    const u = document.getElementById('inp-username').value.trim();
+    if (!u) { toast('Enter a username'); return null; }
+    return { target: u, username: u, categories: document.getElementById('inp-categories').value.trim() || null, nsfw: document.getElementById('inp-nsfw').checked, timeout: parseInt(document.getElementById('inp-timeout').value) || 10, concurrent: parseInt(document.getElementById('inp-concurrent').value) || 50 };
+  }
+  if (type === 'email') {
+    const e = document.getElementById('inp-email').value.trim();
+    if (!e) { toast('Enter an email address'); return null; }
+    return { target: e, email: e, hibp_key: document.getElementById('inp-hibp').value.trim() || null };
+  }
+  if (type === 'phone') {
+    const n = document.getElementById('inp-phone').value.trim();
+    if (!n) { toast('Enter a phone number'); return null; }
+    return { target: n, number: n, country: document.getElementById('inp-country').value.trim().toUpperCase() || 'US' };
+  }
+  if (type === 'domain') {
+    const d = document.getElementById('inp-domain').value.trim();
+    if (!d) { toast('Enter a domain or IP'); return null; }
+    return { target: d };
+  }
+  if (type === 'person') {
+    const n = document.getElementById('inp-name').value.trim();
+    if (!n) { toast('Enter a name'); return null; }
+    return { target: n, name: n, location: document.getElementById('inp-location').value.trim(), company: document.getElementById('inp-company').value.trim() };
+  }
+  return null;
+}
+
+// --- WEBSOCKET (LOCAL) ---
+function wsUsernameScan(params) {
+  ws = new WebSocket(`${WS_BASE}/ws/username`);
+  ws.onopen = () => ws.send(JSON.stringify(params));
+  ws.onmessage = e => {
+    const msg = JSON.parse(e.data);
+    handleUsernameMsg(msg);
+  };
+  ws.onerror = () => { toast('WebSocket error — ensure server.py is running'); scanDone(); };
+  ws.onclose = () => { if (scanning) scanDone(); };
+}
+
+function wsGenericScan(type, params) {
+  ws = new WebSocket(`${WS_BASE}/ws/${type}`);
+  ws.onopen = () => ws.send(JSON.stringify(params));
+  ws.onmessage = e => {
+    const msg = JSON.parse(e.data);
+    if (msg.type === 'done') handleGenericResult(type, msg.result);
+    else if (msg.type === 'error') { toast(msg.message); scanDone(); }
+  };
+  ws.onerror = () => { toast('WebSocket error'); scanDone(); };
+}
+
+// --- FETCH API (VERCEL) ---
+async function apiUsernameScan(params) {
+  try {
+    const qs = new URLSearchParams({ q: params.username, nsfw: params.nsfw ? '1' : '0' });
+    if (params.categories) qs.set('categories', params.categories);
+
+    const response = await fetch(`${API_BASE}/api/username?${qs}`);
+    if (!response.ok) throw new Error(response.statusText);
+
+    const isStream = response.headers.get('content-type')?.includes('text/event-stream');
+
+    if (isStream) {
+      const reader = response.body.getReader();
+      const decoder = new TextDecoder();
+      let buffer = '';
+      while (true) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        buffer += decoder.decode(value, { stream: true });
+        const lines = buffer.split('\n');
+        buffer = lines.pop();
+        for (const line of lines) {
+          if (line.startsWith('data: ')) {
+            try { handleUsernameMsg(JSON.parse(line.slice(6))); } catch {}
+          }
+        }
+      }
+    } else {
+      const data = await response.json();
+      if (data.results) {
+        totalSites = data.total;
+        document.getElementById('cnt-scanned').textContent = '0';
+        for (let i = 0; i < data.results.length; i++) {
+          await new Promise(r => setTimeout(r, 12));
+          handleUsernameMsg({ type: 'result', ...data.results[i], scanned: i + 1, total: data.total });
+        }
+      }
+      handleUsernameMsg({ type: 'done', found: scanResults.length, total: data.total, time: data.time });
+    }
+  } catch (err) {
+    toast('Scan failed: ' + err.message);
+    scanDone();
+  }
+}
+
+async function apiGenericScan(type, params) {
+  try {
+    const response = await fetch(`${API_BASE}/api/${type}`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(params),
+    });
+    if (!response.ok) throw new Error(response.statusText);
+    const data = await response.json();
+    handleGenericResult(type, data.result || data);
+  } catch (err) {
+    toast('Scan failed: ' + err.message);
+    scanDone();
+  }
+}
+
+// --- RESULT HANDLERS ---
+function handleUsernameMsg(msg) {
+  if (msg.type === 'total') {
+    totalSites = msg.total;
+    termLog(`🎯 Scanning ${msg.total} platforms for "${scanTarget}"...`, 'info');
+  } else if (msg.type === 'result') {
+    const scanned = msg.scanned || 0;
+    const total = msg.total || totalSites || 100;
+    if (scanned) setProgress((scanned / total) * 100);
+    document.getElementById('cnt-scanned').textContent = scanned;
+
+    if (msg.status === 'FOUND') {
+      scanResults.push(msg);
+      const count = scanResults.length;
+      document.getElementById('cnt-found').textContent = count;
+      termLog(`✓ ${msg.site} → ${msg.url}`, 'found');
+      addTableRow(msg, true);
+    }
+  } else if (msg.type === 'done') {
+    setProgress(100);
+    termLog(`✅ Done — found ${msg.found || scanResults.length}/${msg.total || totalSites} in ${msg.time}s`, 'info');
+    if (scanResults.length === 0) showNoResults();
+    scanDone();
+  } else if (msg.type === 'start') {
+    termLog(`🔍 ${msg.message}`, 'info');
+    totalSites = msg.total || 100;
+  } else if (msg.type === 'error') {
+    toast(msg.message);
+    scanDone();
+  }
+}
+
+function handleGenericResult(type, result) {
+  clearTerminal();
+  const content = document.getElementById('results-content');
+  content.innerHTML = '';
+
+  if (type === 'email') renderEmailResult(result, content);
+  else if (type === 'phone') renderPhoneResult(result, content);
+  else if (type === 'domain') renderDomainResult(result, content);
+  else if (type === 'person') renderPersonResult(result, content);
+
+  scanDone();
+}
+
+// --- RENDER FUNCTIONS ---
+function renderEmailResult(r, el) {
+  el.innerHTML = `
+    <div class="section-head">Email Analysis</div>
+    <div class="info-card">
+      ${infoRow('Email', r.email)}
+      ${infoRow('Valid Format', r.valid ? '<span class="ok">✓ Valid</span>' : '<span class="bad">✗ Invalid</span>', true)}
+      ${infoRow('Domain', r.domain || '-')}
+      ${infoRow('Provider', r.provider || '-')}
+      ${infoRow('Free Provider', r.free_provider ? '<span class="warn">Yes</span>' : 'No', true)}
+      ${infoRow('Disposable', r.disposable ? '<span class="bad">⚠ Yes</span>' : 'No', true)}
+      ${infoRow('Gravatar', r.gravatar_url ? `<a href="${r.gravatar_url}" target="_blank" class="ok">✓ Found</a>` : '<span style="color:var(--dim)">Not found</span>', true)}
+    </div>
+    ${r.associated_usernames?.length ? `
+      <div class="section-head">Possible Usernames</div>
+      <div style="padding:0 20px 12px">${r.associated_usernames.map(u=>`<span class="username-chip">${u}</span>`).join('')}</div>
+    ` : ''}
+    ${r.breaches?.length ? `
+      <div class="section-head">⚠ Data Breaches (${r.breaches.length})</div>
+      ${r.breaches.map(b=>`<div class="breach-item"><div class="breach-name">${b.name}</div><div class="breach-meta">${b.domain} · ${b.breach_date}</div><div class="breach-data">${b.data_classes?.slice(0,5).join(', ')}</div></div>`).join('')}
+    ` : '<div class="notice">⚠ HIBP breach check requires an API key — get one free at haveibeenpwned.com</div>'}
+  `;
+}
+
+function renderPhoneResult(r, el) {
+  el.innerHTML = `
+    <div class="section-head">Phone Analysis</div>
+    <div class="info-card">
+      ${infoRow('Number', r.number)}
+      ${infoRow('Valid', r.is_valid ? '<span class="ok">✓ Valid</span>' : '<span class="bad">✗ Invalid</span>', true)}
+      ${infoRow('E.164 Format', r.formatted_e164 || '-')}
+      ${infoRow('National', r.formatted_national || '-')}
+      ${infoRow('International', r.formatted_international || '-')}
+      ${infoRow('Country', r.country_name ? `${r.country_name} (${r.country_code})` : r.country_code || '-')}
+      ${infoRow('Region', r.region || '-')}
+      ${infoRow('Carrier', r.carrier || 'Unknown')}
+      ${infoRow('Line Type', r.line_type || '-')}
+      ${infoRow('WhatsApp', r.whatsapp === true ? '<span class="ok">✓ Found</span>' : r.whatsapp === false ? '<span class="bad">Not found</span>' : '<span style="color:var(--dim)">Not checked</span>', true)}
+    </div>
+  `;
+}
+
+function renderDomainResult(r, el) {
+  const dnsRows = (r.dns_records || []).map(d => `<tr><td>${d.record_type}</td><td>${escHtml(d.value?.slice(0,80))}</td><td style="color:var(--dim)">${d.ttl}s</td></tr>`).join('');
+  const techBadges = (r.technologies || []).map(t => `<span class="username-chip">${escHtml(t)}</span>`).join('');
+
+  el.innerHTML = `
+    <div class="section-head">Domain Analysis</div>
+    <div class="info-card">
+      ${infoRow('Domain', r.domain)}
+      ${infoRow('IP Address', r.ip_address || '<span class="bad">Unresolvable</span>', true)}
+      ${infoRow('Country', r.country || '-')}
+      ${infoRow('Organization', r.org || '-')}
+      ${infoRow('Registrar', r.registrar || '-')}
+      ${infoRow('Registered', r.registered_date || '-')}
+      ${infoRow('Expires', r.expiry_date || '-')}
+      ${r.certificates?.length ? infoRow('SSL Certs (crt.sh)', `${r.certificates.length} entries`) : ''}
+      ${r.web_archive_count ? infoRow('Archive Snapshots', r.web_archive_count) : ''}
+    </div>
+    ${techBadges ? `<div class="section-head">Technologies</div><div style="padding:0 20px 12px">${techBadges}</div>` : ''}
+    ${dnsRows ? `<div class="section-head">DNS Records</div><table class="dns-table">${dnsRows}</table>` : ''}
+  `;
+}
+
+function renderPersonResult(r, el) {
+  const emails = (r.email_patterns || []).slice(0, 10).map(e => `<span class="email-pattern">${escHtml(e)}</span>`).join('');
+  const mentions = (r.web_mentions || []).map(m => `<div class="mention-item"><a href="${m.url}" target="_blank" class="mention-url">${escHtml(m.url?.slice(0,70))}</a><div class="mention-txt">${escHtml(m.text?.slice(0,100))}</div></div>`).join('');
+
+  el.innerHTML = `
+    <div class="section-head">Person Search: ${escHtml(r.name)}</div>
+    ${r.location ? `<div style="padding:4px 20px;font-size:12px;color:var(--dim)">📍 ${escHtml(r.location)}</div>` : ''}
+    ${emails ? `<div class="section-head">Possible Email Addresses</div><div style="padding:0 20px 12px;font-family:'JetBrains Mono',monospace">${emails}</div>` : ''}
+    ${mentions ? `<div class="section-head">Web Mentions</div>${mentions}` : '<div class="notice">No web mentions found in this search.</div>'}
+  `;
+}
+
+function infoRow(key, val, raw = false) {
+  return `<div class="info-card-row"><span class="key">${key}</span><span class="val">${raw ? val : escHtml(String(val || ''))}</span></div>`;
+}
+
+// --- TABLE ---
+function showScanning() {
+  const content = document.getElementById('results-content');
+  content.innerHTML = `
+    <div class="state-scanning">
+      <div class="scanner-anim"></div>
+      <div class="scanner-txt" id="scan-status">Connecting...</div>
+      <div class="scanner-sub" id="scan-sub">0 found · 0 scanned</div>
+    </div>
+    <div class="terminal" id="terminal"></div>
+    <div class="results-search" id="search-bar" style="display:none">
+      <input class="results-search-input" id="search-inp" placeholder="Filter results..." oninput="filterTable()">
+      <div class="cat-filter" id="cat-filter"></div>
+    </div>
+    <table class="results-table" id="main-table">
+      <thead><tr><th>Site</th><th>Category</th><th>URL</th><th>Time</th></tr></thead>
+      <tbody id="table-body"></tbody>
+    </table>
+  `;
+}
+
+function addTableRow(r, animate) {
+  const tbody = document.getElementById('table-body');
+  if (!tbody) return;
+
+  document.getElementById('scan-status').textContent = `Scanning "${scanTarget}"...`;
+  const found = parseInt(document.getElementById('cnt-found').textContent);
+  const scanned = parseInt(document.getElementById('cnt-scanned').textContent);
+  document.getElementById('scan-sub').textContent = `${found} found · ${scanned} scanned`;
+
+  if (found === 1) {
+    document.getElementById('search-bar').style.display = 'flex';
+    document.querySelector('.state-scanning .scanner-anim').style.borderTopColor = 'var(--green)';
+  }
+
+  const tr = document.createElement('tr');
+  if (animate) tr.classList.add('row-new');
+  tr.dataset.site = r.site?.toLowerCase() || '';
+  tr.dataset.url = r.url?.toLowerCase() || '';
+  tr.dataset.cat = r.category?.toLowerCase() || '';
+
+  tr.innerHTML = `
+    <td><span class="status-found check-icon">✓</span><span class="site-name">${escHtml(r.site || '')}</span></td>
+    <td><span class="cat-tag">${escHtml(r.category || 'unknown')}</span></td>
+    <td><a href="${r.url}" target="_blank" rel="noopener" class="site-url">${escHtml(r.url || '')}</a></td>
+    <td><span class="time-tag">${(r.time || 0).toFixed(2)}s</span></td>
+  `;
+  tbody.appendChild(tr);
+  updateCatFilters(r.category);
+}
+
+function showNoResults() {
+  const tbody = document.getElementById('table-body');
+  if (tbody) tbody.innerHTML = `<tr><td colspan="4" style="text-align:center;padding:32px;color:var(--dim);">No accounts found for "${escHtml(scanTarget)}"</td></tr>`;
+}
+
+function filterTable() {
+  const q = document.getElementById('search-inp')?.value.toLowerCase() || '';
+  const activeCat = document.querySelector('.cat-btn.active')?.dataset.cat || 'all';
+  document.querySelectorAll('#table-body tr').forEach(tr => {
+    const matchQ = !q || tr.dataset.site?.includes(q) || tr.dataset.url?.includes(q);
+    const matchCat = activeCat === 'all' || tr.dataset.cat === activeCat;
+    tr.style.display = matchQ && matchCat ? '' : 'none';
+  });
+}
+
+const knownCats = new Set(['all']);
+function updateCatFilters(cat) {
+  if (!cat || knownCats.has(cat)) return;
+  knownCats.add(cat);
+  const bar = document.getElementById('cat-filter');
+  if (!bar) return;
+  if (bar.children.length === 0) {
+    const all = document.createElement('button');
+    all.className = 'cat-btn active';
+    all.dataset.cat = 'all';
+    all.textContent = 'All';
+    all.onclick = () => { document.querySelectorAll('.cat-btn').forEach(b => b.classList.remove('active')); all.classList.add('active'); filterTable(); };
+    bar.appendChild(all);
+  }
+  const btn = document.createElement('button');
+  btn.className = 'cat-btn';
+  btn.dataset.cat = cat;
+  btn.textContent = cat;
+  btn.onclick = () => { document.querySelectorAll('.cat-btn').forEach(b => b.classList.remove('active')); btn.classList.add('active'); filterTable(); };
+  bar.appendChild(btn);
+}
+
+// --- TERMINAL LOG ---
+function termLog(msg, cls = 'dim') {
+  const t = document.getElementById('terminal');
+  if (!t) return;
+  const line = document.createElement('div');
+  line.className = `t-${cls}`;
+  line.textContent = msg;
+  t.appendChild(line);
+  t.scrollTop = t.scrollHeight;
+}
+
+function clearTerminal() {
+  const t = document.getElementById('terminal');
+  if (t) t.innerHTML = '';
+}
+
+// --- SCAN DONE ---
+function scanDone() {
+  scanning = false;
+  clearInterval(timerInterval);
+  resetBtns();
+  if (document.getElementById('scan-status')) {
+    document.getElementById('scan-status').textContent = `Done — ${scanResults.length} accounts found`;
+    document.querySelector('.state-scanning .scanner-anim')?.remove();
+  }
+}
+
+// --- PROGRESS ---
+function setProgress(pct) {
+  document.getElementById('progress-bar').style.width = pct + '%';
+}
+
+function updateStats(found, scanned, timeSec) {
+  document.getElementById('cnt-found').textContent = found;
+  document.getElementById('cnt-scanned').textContent = scanned;
+  document.getElementById('cnt-time').textContent = timeSec.toFixed(1) + 's';
+}
+
+// --- EXPORT ---
+function exportJSON() {
+  if (!scanResults.length && scanType !== 'username') { toast('No results to export'); return; }
+  const blob = new Blob([JSON.stringify({ target: scanTarget, type: scanType, results: scanResults }, null, 2)], { type: 'application/json' });
+  download(blob, `nexus_${scanTarget}_${Date.now()}.json`);
+}
+
+function exportCSV() {
+  if (!scanResults.length) { toast('No username results to export'); return; }
+  const rows = [['site','url','category','time_s']];
+  scanResults.forEach(r => rows.push([r.site, r.url, r.category, r.time]));
+  const csv = rows.map(r => r.map(c => `"${String(c||'').replace(/"/g,'""')}"`).join(',')).join('\n');
+  download(new Blob([csv], { type: 'text/csv' }), `nexus_${scanTarget}_${Date.now()}.csv`);
+}
+
+function exportHTMLReport() {
+  if (!scanResults.length) { toast('No results to export'); return; }
+  const rows = scanResults.map((r, i) => `<tr><td>${i+1}</td><td>${escHtml(r.site)}</td><td><span style="background:rgba(99,102,241,.1);color:#a78bfa;padding:2px 7px;border-radius:6px;font-size:11px">${escHtml(r.category)}</span></td><td><a href="${r.url}" style="color:#22d3ee;text-decoration:none">${escHtml(r.url)}</a></td></tr>`).join('');
+  const html = `<!DOCTYPE html><html><head><meta charset="UTF-8"><title>NexusOSINT — ${escHtml(scanTarget)}</title><style>*{box-sizing:border-box;margin:0;padding:0}body{background:#0d1117;color:#c9d1d9;font-family:system-ui,sans-serif;padding:32px}h1{font-size:1.6rem;color:#22d3ee;margin-bottom:8px}p{color:#8b949e;font-size:13px;margin-bottom:24px}table{width:100%;border-collapse:collapse;border:1px solid #30363d;border-radius:8px;overflow:hidden}th{background:#21262d;padding:10px 14px;text-align:left;font-size:11px;color:#8b949e;text-transform:uppercase;letter-spacing:.05em}td{padding:10px 14px;border-top:1px solid #30363d;font-size:13px}tr:hover td{background:rgba(255,255,255,.025)}</style></head><body><h1>NexusOSINT Report: ${escHtml(scanTarget)}</h1><p>Found ${scanResults.length} accounts · Generated ${new Date().toUTCString()}</p><table><thead><tr><th>#</th><th>Site</th><th>Category</th><th>URL</th></tr></thead><tbody>${rows}</tbody></table></body></html>`;
+  download(new Blob([html], { type: 'text/html' }), `nexus_${scanTarget}_${Date.now()}.html`);
+}
+
+function download(blob, name) {
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = name;
+  a.click();
+  URL.revokeObjectURL(a.href);
+  toast('Downloaded: ' + name);
+}
+
+// --- UTILS ---
+function escHtml(s) {
+  if (!s) return '';
+  return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+
+function toast(msg, dur = 3000) {
+  const t = document.createElement('div');
+  t.className = 'toast';
+  t.textContent = msg;
+  document.body.appendChild(t);
+  setTimeout(() => t.remove(), dur);
+}
+
+function copyText(el, text) {
+  navigator.clipboard?.writeText(text).then(() => toast('Copied!'));
+}
+
+// --- LOADER ---
+window.addEventListener('load', () => {
+  setTimeout(() => document.getElementById('loader').classList.add('hidden'), 1400);
+});
+</script>
+</body>
+</html>
